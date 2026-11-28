@@ -895,6 +895,7 @@ def register(mcp: FastMCP) -> None:
         prompt: NudgePrompt,
         item_id: int | None = None,
         signed: bool = False,
+        choice: str | None = None,
     ) -> Nudge:
         """Ask someone in your circle, or in a group you share, one of the catalogue
         questions.
@@ -908,16 +909,27 @@ def register(mcp: FastMCP) -> None:
         user and get their confirmation before calling. It is a poke, not a
         message: you choose a prompt key and nothing you write is delivered.
 
-        Use wishlist_list_nudge_prompts for the keys. 'item_still_wanted' needs an
-        item_id from wishlist_get_wishlist for that person; the other three refuse
-        one.
+        Use wishlist_list_nudge_prompts for the keys. The item questions
+        ('item_still_wanted', 'item_other_color', 'item_other_size', and
+        'item_more_detail') need an item_id from wishlist_get_wishlist for that
+        person, and the list questions refuse one.
+
+        choice makes a color or size question specific, as in "Would this be okay
+        in navy?". It must be one of that prompt's choices, exactly as listed, and
+        the other prompts refuse it. Leave it out to ask about any other color or
+        size. Use it when the item's listed color or size is sold out, and use
+        'item_more_detail' when the item is too vague to buy.
 
         Refused for someone outside your circle, for someone who has nudges off,
         more than once a day per person, for a week after they dismiss one, and
         after ten in a day. Every refusal says which and when to try again: report
         it to the user rather than retrying."""
         payload = _present(
-            username=username, prompt=prompt, item_id=item_id, signed=signed
+            username=username,
+            prompt=prompt,
+            item_id=item_id,
+            signed=signed,
+            choice=choice,
         )
         data = api().post("/api/v1/circle/nudges", payload)
         return _nudge((data or {}).get("nudge", {}))
