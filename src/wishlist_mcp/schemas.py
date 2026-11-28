@@ -664,6 +664,9 @@ NudgePrompt = Literal[
     "item_still_wanted",
     "sizes_current",
     "add_ideas",
+    "item_other_color",
+    "item_other_size",
+    "item_more_detail",
 ]
 
 # Mirrors NudgeAnswer in the wishlist API's schemas/nudge.py. Repeated rather than
@@ -678,6 +681,11 @@ NudgeAnswer = Literal[
     "changed_my_mind",
     "on_it",
     "not_right_now",
+    "that_works",
+    "only_as_listed",
+    "any_color_is_fine",
+    "will_add_details",
+    "anything_like_it",
 ]
 
 
@@ -695,6 +703,21 @@ class NudgePromptSpec(BaseModel):
     requires_item: bool = Field(
         description="True means wishlist_send_nudge needs an item_id from that "
         "person's wishlist. False means passing one is refused."
+    )
+    choice_label: str | None = Field(
+        None,
+        description="'Color' or 'Size' on the questions that take a choice, null "
+        "on the rest.",
+    )
+    choices: list[str] | None = Field(
+        None,
+        description="The only values wishlist_send_nudge accepts as choice for "
+        "this question. Null means it takes no choice. For a size question, "
+        "prefer a value from the same size system as the item's own size.",
+    )
+    choice_question: str | None = Field(
+        None,
+        description="The question once a choice is made, with {choice} standing for it.",
     )
     answers: list[NudgeAnswerOption] = Field(
         description="The only answers wishlist_answer_nudge accepts for this "
@@ -727,6 +750,11 @@ class Nudge(BaseModel):
     question: str = Field(
         description="The question in words. Quote this, do not "
         "invent a phrasing for the prompt key."
+    )
+    choice: str | None = Field(
+        None,
+        description="The color or size the sender asked about. Already worked "
+        "into question.",
     )
     signed: bool = Field(
         False,

@@ -1811,6 +1811,88 @@ async def test_an_item_scoped_question_carries_the_item_and_reports_it_back(call
 
 
 @respx.mock
+async def test_a_color_question_sends_the_choice_and_reads_it_back(call):
+    route = respx.post(f"{API}/api/v1/circle/nudges").mock(
+        return_value=ok(
+            {
+                "nudge": _nudge_payload(
+                    direction="outgoing",
+                    prompt="item_other_color",
+                    question="Would this be okay in navy?",
+                    choice="Navy",
+                    item={
+                        "id": 7,
+                        "name": "Fleece jacket",
+                        "url": None,
+                        "image_url": None,
+                    },
+                )
+            }
+        )
+    )
+
+    nudge = await call(
+        "wishlist_send_nudge",
+        {
+            "username": "sarah",
+            "prompt": "item_other_color",
+            "item_id": 7,
+            "choice": "Navy",
+        },
+    )
+
+    body = json.loads(route.calls.last.request.content)
+    assert body["choice"] == "Navy"
+    assert nudge["choice"] == "Navy"
+    assert nudge["question"] == "Would this be okay in navy?"
+
+
+@respx.mock
+async def test_a_nudge_without_a_choice_sends_no_choice_key(call):
+    route = respx.post(f"{API}/api/v1/circle/nudges").mock(
+        return_value=ok({"nudge": _nudge_payload(direction="outgoing")})
+    )
+
+    await call("wishlist_send_nudge", {"username": "sarah", "prompt": "list_current"})
+
+    assert "choice" not in json.loads(route.calls.last.request.content)
+
+
+@respx.mock
+async def test_the_item_questions_and_their_answers_parse(call):
+    """A new prompt or answer key the server sends must not fail the whole list."""
+    respx.get(f"{API}/api/v1/circle/nudges").mock(
+        return_value=ok(
+            {
+                "incoming": [
+                    _nudge_payload(
+                        prompt="item_more_detail",
+                        question="Could you add more detail to this one?",
+                    )
+                ],
+                "outgoing": [
+                    _nudge_payload(
+                        direction="outgoing",
+                        prompt="item_other_size",
+                        question="Would this work in size M?",
+                        choice="M",
+                        status="answered",
+                        answer="only_as_listed",
+                        answer_label="Only as listed",
+                    )
+                ],
+            }
+        )
+    )
+
+    nudges = await call("wishlist_list_nudges")
+
+    assert nudges["incoming"][0]["prompt"] == "item_more_detail"
+    assert nudges["outgoing"][0]["answer"] == "only_as_listed"
+    assert nudges["outgoing"][0]["choice"] == "M"
+
+
+@respx.mock
 async def test_an_item_the_owner_deleted_reads_as_gone_rather_than_as_nothing(call):
     """A null id is the API saying the item is gone, which answers the question.
     Dropping the object would report the nudge as list-scoped."""
